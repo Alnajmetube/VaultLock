@@ -1,0 +1,75 @@
+name: Build VaultLock
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-windows:
+    name: Build VaultLock for Windows
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      - name: Install project dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Install Nuitka
+        run: python -m pip install --upgrade Nuitka
+
+      - name: Show Nuitka version
+        run: python -m nuitka --version
+
+      - name: Build VaultLock
+        run: |
+          python -m nuitka `
+            --mode=onefile `
+            --python-flag=isolated `
+            --output-dir=build `
+            --output-filename=VaultLock.exe `
+            --product-name="VaultLock" `
+            --product-version="3.0.0" `
+            --file-description="Secure local password manager" `
+            --file-version="3.0.0.0" `
+            --company-name="VaultLock" `
+            --windows-console-mode=force `
+            main.py
+
+      - name: Verify build
+        shell: powershell
+        run: |
+          $exe = "build\VaultLock.exe"
+
+          if (-not (Test-Path $exe)) {
+            Write-Error "VaultLock.exe was not created."
+            exit 1
+          }
+
+          $file = Get-Item $exe
+          $sizeMB = [math]::Round($file.Length / 1MB, 2)
+
+          Write-Host "===================================="
+          Write-Host "Build successful"
+          Write-Host "File: $($file.FullName)"
+          Write-Host "Size: $sizeMB MB"
+          Write-Host "===================================="
+
+      - name: Upload VaultLock
+        uses: actions/upload-artifact@v4
+        with:
+          name: VaultLock-Windows
+          path: build/VaultLock.exe
+          if-no-files-found: error
