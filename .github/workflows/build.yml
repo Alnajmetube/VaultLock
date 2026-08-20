@@ -34,9 +34,11 @@ jobs:
         run: python -m nuitka --version
 
       - name: Build VaultLock
+        shell: powershell
         run: |
           python -m nuitka `
             --mode=onefile `
+            --assume-yes-for-downloads `
             --python-flag=isolated `
             --output-dir=build `
             --output-filename=VaultLock.exe `
